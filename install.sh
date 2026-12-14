@@ -59,6 +59,10 @@ for file in "${files[@]}"; do
 done
 
 echo "Installing nvim plugins (headless)..."
-nvim --headless "+Lazy! restore" +qa 2>/dev/null || true
+lockfile="$DOTFILES_DIR/.config/nvim/lazy-lock.json"
+cp "$lockfile" "$lockfile.orig"
+nvim --headless +qa
+mv "$lockfile.orig" "$lockfile"
+nvim --headless "+Lazy! restore" +qa
 
 echo "Dotfiles installed."
