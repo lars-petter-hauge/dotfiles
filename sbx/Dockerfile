@@ -22,3 +22,4 @@ RUN echo 'eval "$(~/.local/bin/mise activate bash)"' >> "$HOME/.bashrc" \
 
 COPY --chown=agent:agent . /home/agent/dotfiles
 RUN DOTFILES_SANDBOX=1 "$HOME/dotfiles/install.sh"
+RUN nvim -u "$HOME/.config/nvim/init.lua" -l "$HOME/dotfiles/sbx/nvim-bootstrap.lua"
