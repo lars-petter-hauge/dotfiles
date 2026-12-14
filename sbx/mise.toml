@@ -10,7 +10,7 @@ jq = "latest"
 gh = "latest"
 node = "lts"
 python = "3.12"
-rust = "stable"
+rust = { version = "stable", components = "rust-analyzer" }
 uv = "latest"
 ruff = "latest"
 pre-commit = "latest"
