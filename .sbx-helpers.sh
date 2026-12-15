@@ -1,5 +1,4 @@
-SBX_HELPERS_DIR="$(cd "$(dirname "$(readlink "$HOME/.sbx-helpers.sh" 2>/dev/null || echo "${(%):-%x}")")" && pwd)"
-SBX_DEV_IMAGE="dotfiles/sbx-dev:latest"
+SBX_DEV_IMAGE="ghcr.io/lars-petter-hauge/dotfiles-sbx:latest"
 
 function _sbx_dev_help() {
   cat <<'EOF'
@@ -9,7 +8,7 @@ Enter, list, or remove a Docker Sandbox.
 
 Arguments:
   project             Local Git checkout to clone into the sandbox
-  rm                  Remove the sandbox and cached template images
+  rm                  Remove the sandbox
 
 Options:
   -h, --help          Show this help
@@ -35,49 +34,6 @@ function _sbx_dev_slug() {
 
 function _sbx_dev_valid_name() {
   [[ "$1" != "default" ]] && printf '%s' "$1" | grep -Eq '^[[:alnum:]][[:alnum:].-]+$'
-}
-
-# Check the sbx image store, accepting Docker Hub's normalized prefix.
-# Example: "dotfiles/sbx-dev:latest" also matches "docker.io/dotfiles/sbx-dev:latest".
-function _sbx_dev_template_exists() {
-  sbx template ls --json |
-    jq -e --arg image "$SBX_DEV_IMAGE" '
-      any(.[];
-        (.repository + ":" + .tag) == $image or
-        ("docker.io/" + .repository + ":" + .tag) == $image or
-        (.repository + ":" + .tag) == ("docker.io/" + $image)
-      )
-    ' >/dev/null
-}
-
-function _sbx_dev_ensure_template() {
-  if _sbx_dev_template_exists; then
-    return 0
-  fi
-
-  if ! docker image inspect "$SBX_DEV_IMAGE" >/dev/null 2>&1; then
-    docker build \
-      --tag "$SBX_DEV_IMAGE" \
-      --file "$SBX_HELPERS_DIR/sbx/Dockerfile" \
-      "$SBX_HELPERS_DIR" || return 1
-  fi
-
-  local tmpdir
-  tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/sbx-dev.XXXXXX")" || return 1
-
-  docker image save "$SBX_DEV_IMAGE" --output "$tmpdir/template.tar" &&
-    sbx template load "$tmpdir/template.tar"
-  local exit_code=$?
-
-  rm -rf "$tmpdir"
-  if (( exit_code != 0 )); then
-    return "$exit_code"
-  fi
-
-  if ! _sbx_dev_template_exists; then
-    echo "dev: template $SBX_DEV_IMAGE was not available after loading" >&2
-    return 1
-  fi
 }
 
 function _sbx_dev_sandbox_exists() {
@@ -182,22 +138,12 @@ function dev() {
 
     sbx secret rm github --sandbox "$name" --force >/dev/null 2>&1
 
-    if _sbx_dev_template_exists; then
-      sbx template rm "$SBX_DEV_IMAGE" || return 1
-    fi
-
-    if docker image inspect "$SBX_DEV_IMAGE" >/dev/null 2>&1; then
-      docker image rm "$SBX_DEV_IMAGE" || return 1
-    fi
-
     return 0
   fi
 
   _sbx_dev_set_github_secret "$name" || return 1
 
   if (( sandbox_status == 1 )); then
-    _sbx_dev_ensure_template || return 1
-
     sbx create \
       --clone \
       --name "$name" \
