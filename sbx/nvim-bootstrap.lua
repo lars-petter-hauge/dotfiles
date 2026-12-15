@@ -4,6 +4,11 @@
 -- Needed because these installs are started in the background and are cut off
 -- when a headless nvim exits; LSP servers are not installed headless at all.
 -- Run with `nvim -l` so that any failure here fails the image build.
+--
+-- The parsers are likely in a racecondition with nvim itself, leading to a failure
+-- unless we wait yet again even after "install" is called. This is specific for CI
+-- only. Yes, there is a lot of redundant waiting in this script, yes I would like
+-- to avoid it
 
 local opts = require("lazyvim.util").opts
 
