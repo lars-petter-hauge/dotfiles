@@ -34,10 +34,12 @@ if vim.fn.executable("tree-sitter") == 0 then
 	table.insert(packages, "tree-sitter-cli")
 end
 
-local function missing()
+local function missing(names, is_installed)
+	names = names or packages
+	is_installed = is_installed or registry.is_installed
 	return vim.tbl_filter(function(name)
-		return not registry.is_installed(name)
-	end, packages)
+		return not is_installed(name)
+	end, names)
 end
 
 local function installing()
@@ -56,10 +58,16 @@ if #missing() > 0 then
 	pcall(vim.cmd, "MasonInstall " .. table.concat(missing(), " "))
 end
 
-local parsers_ok = require("nvim-treesitter").install(opts("nvim-treesitter").ensure_installed):wait(1800000)
+local parsers = opts("nvim-treesitter").ensure_installed
+local parsers_ok = require("nvim-treesitter").install(parsers, { max_jobs = 4 }):wait(1800000)
 
 if #missing() > 0 or not parsers_ok then
 	io.stderr:write("Mason packages not installed: " .. table.concat(missing(), ", ") .. "\n")
 	io.stderr:write("Treesitter parsers installed: " .. tostring(parsers_ok) .. "\n")
+	local installed = require("nvim-treesitter").get_installed()
+	local missing_parsers = missing(parsers, function(lang)
+		return vim.list_contains(installed, lang)
+	end)
+	io.stderr:write("Treesitter parsers missing: " .. table.concat(missing_parsers, ", ") .. "\n")
 	vim.cmd("cquit")
 end
