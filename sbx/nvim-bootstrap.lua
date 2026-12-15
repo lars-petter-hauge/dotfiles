@@ -56,7 +56,7 @@ if #missing() > 0 then
 	pcall(vim.cmd, "MasonInstall " .. table.concat(missing(), " "))
 end
 
-local parsers_ok = require("nvim-treesitter").install(opts("nvim-treesitter").ensure_installed):wait(300000)
+local parsers_ok = require("nvim-treesitter").install(opts("nvim-treesitter").ensure_installed):wait(1800000)
 
 if #missing() > 0 or not parsers_ok then
 	io.stderr:write("Mason packages not installed: " .. table.concat(missing(), ", ") .. "\n")
