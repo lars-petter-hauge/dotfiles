@@ -147,6 +147,7 @@ function dev() {
     sbx create \
       --clone \
       --name "$name" \
+      --pull always \
       --template "$SBX_DEV_IMAGE" \
       copilot \
       "$workspace" || return 1
