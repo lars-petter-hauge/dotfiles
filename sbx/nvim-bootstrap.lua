@@ -59,15 +59,23 @@ if #missing() > 0 then
 end
 
 local parsers = opts("nvim-treesitter").ensure_installed
+
+local function missing_parsers()
+	local installed = require("nvim-treesitter").get_installed()
+	return missing(parsers, function(lang)
+		return vim.list_contains(installed, lang)
+	end)
+end
+
+-- install() can return early while parsers are still being installed by
+-- another installer, so wait for the parsers themselves.
 require("nvim-treesitter").install(parsers):wait(1800000)
+vim.wait(1800000, function()
+	return #missing_parsers() == 0
+end, 500)
 
-local installed = require("nvim-treesitter").get_installed()
-local missing_parsers = missing(parsers, function(lang)
-	return vim.list_contains(installed, lang)
-end)
-
-if #missing() > 0 or #missing_parsers > 0 then
+if #missing() > 0 or #missing_parsers() > 0 then
 	io.stderr:write("Mason packages not installed: " .. table.concat(missing(), ", ") .. "\n")
-	io.stderr:write("Treesitter parsers not installed: " .. table.concat(missing_parsers, ", ") .. "\n")
+	io.stderr:write("Treesitter parsers not installed: " .. table.concat(missing_parsers(), ", ") .. "\n")
 	vim.cmd("cquit")
 end
