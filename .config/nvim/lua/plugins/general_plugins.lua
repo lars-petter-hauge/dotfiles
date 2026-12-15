@@ -120,11 +120,11 @@ return {
 			diagnostics = {
 				virtual_text = {
 					spacing = 4,
+					severity = { min = vim.diagnostic.severity.WARN },
 					source = "if_many",
-					current_line = false,
-					-- Only display diagnostic code (e.g. [no-matching-overload]) on lines other than current line
-					-- Otherwise information on multiple lines typically hides the second message. All info is shown
-					-- when cursor is on current line
+					-- Only display diagnostic code (e.g. [no-matching-overload]),
+					-- otherwise the lines become too long
+					-- Use leader<cd> (code diagnostics) to get complete message
 					prefix = function(diagnostic)
 						if diagnostic.code then
 							return " ● [" .. diagnostic.code .. "]"
@@ -138,9 +138,7 @@ return {
 						return diagnostic.message:match("^([^\n]+)")
 					end,
 				},
-				virtual_lines = {
-					current_line = true,
-				},
+				virtual_lines = false,
 			},
 			inlay_hints = {
 				enabled = false,
