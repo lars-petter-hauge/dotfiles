@@ -1,0 +1,9 @@
+schemaVersion: "1"
+agent: copilot
+workspace:
+  path: ${{ env.projectDir }}
+  clone: true
+
+sandboxOptions:
+  template: ghcr.io/lars-petter-hauge/dotfiles-sbx:latest
+  pullPolicy: always

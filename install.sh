@@ -33,7 +33,7 @@ files=(
 )
 
 if [ -z "${DOTFILES_SANDBOX:-}" ]; then
-  files+=(.sbx-helpers.sh)
+  files+=(.sbx-helpers.sh .sbxenv.yaml)
 fi
 
 mkdir -p "$HOME/.config"
@@ -57,6 +57,14 @@ for file in "${files[@]}"; do
   ln -s "$source" "$target"
   echo "Linked $file"
 done
+
+# We special case this one as .gitignore is the ignore file for the dotfiles repo
+# and we want another one that will be used globally
+if [ -e "$HOME/.gitignore" ] && [ ! -L "$HOME/.gitignore" ]; then
+  mv "$HOME/.gitignore" "$HOME/.gitignore.bak"
+fi
+ln -sfn "$DOTFILES_DIR/.gitignore_global" "$HOME/.gitignore"
+echo "Linked .gitignore_global"
 
 echo "Installing nvim plugins (headless)..."
 lockfile="$DOTFILES_DIR/.config/nvim/lazy-lock.json"

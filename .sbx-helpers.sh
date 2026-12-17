@@ -133,7 +133,7 @@ function dev() {
   if [[ "$action" == "rm" ]]; then
     if (( sandbox_status == 0 )); then
       sbx stop "$name" >/dev/null 2>&1
-      sbx rm "$name" || return 1
+      (cd "$workspace" && sbx env rm --name "$name") || return 1
     fi
 
     sbx secret rm github --sandbox "$name" --force >/dev/null 2>&1
@@ -144,13 +144,7 @@ function dev() {
   _sbx_dev_set_github_secret "$name" || return 1
 
   if (( sandbox_status == 1 )); then
-    sbx create \
-      --clone \
-      --name "$name" \
-      --pull always \
-      --template "$SBX_DEV_IMAGE" \
-      copilot \
-      "$workspace" || return 1
+    (cd "$workspace" && sbx env create --name "$name") || return 1
   fi
 
   sbx exec "$name" git -C "$workspace" remote add host /run/sandbox/source 2>/dev/null
