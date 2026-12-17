@@ -50,10 +50,10 @@ function _sbx_dev_set_github_secret() {
     return 1
   fi
 
-  sbx secret set github \
-    --sandbox "$1" \
-    --command 'cat "$HOME/.config/gh-copilot-token"' \
-    --refresh on-demand >/dev/null
+  # It is necessary to set both copilot as well as github just for copilot
+  # as the copilot api will first route through github..
+  cat "$token_file" | sbx secret set copilot --sandbox "$1"
+  cat "$token_file" | sbx secret set github --sandbox "$1"
 }
 
 function dev() {
@@ -153,13 +153,7 @@ function dev() {
       "$workspace" || return 1
   fi
 
-  # Docker Sandboxes exposes its managed GitHub secret as a gho_-prefixed
-  # sentinel, which makes Copilot CLI select an incompatible OAuth flow
-  # (https://github.com/docker/sbx-releases/issues/231). Forward the real
-  # fine-grained PAT with "Copilot Requests" permission under Copilot's
-  # preferred variable instead. This exposes the PAT to sandbox processes.
-  export COPILOT_GITHUB_TOKEN="$(cat "$HOME/.config/gh-copilot-token")"
   sbx exec "$name" git -C "$workspace" remote add host /run/sandbox/source 2>/dev/null
-  sbx exec -it -e COPILOT_GITHUB_TOKEN -e SHELL=/bin/zsh "$name" zellij attach --create main
+  sbx exec -it -e SHELL=/bin/zsh "$name" zellij attach --create main
   exec "${SHELL:-/bin/zsh}" -l
 }
